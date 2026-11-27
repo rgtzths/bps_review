@@ -134,6 +134,8 @@ Record counts at each selection stage (PRISMA 2020 flow):
 | Excluded after full-text reading | 11 |
 | Included (`dataset/final_results.csv`) | 157 |
 
+The flow diagram in the paper is `figures/prisma_flow.tex`, built with `pdflatex figures/prisma_flow.tex`.
+
 Customize input and output paths:
 
 ```
