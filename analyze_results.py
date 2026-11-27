@@ -11,8 +11,7 @@ from matplotlib.patches import Patch
 
 def plot_full_heatmap(df : pd.DataFrame, output_dir : Path, bp_labels : list[str]):
 
-    df = df.iloc[1:].reset_index(drop=True)
-
+    default_font_size = plt.rcParams['font.size']
     plt.rcParams.update({'font.size': 22})  # Global font size
     results_for_full_heatmap = df.drop(columns=['Title', 'Year', 'ISSN', 'Telecom Category', 'Link', 'Score'])
     # Set DOI as index
@@ -94,6 +93,7 @@ def plot_full_heatmap(df : pd.DataFrame, output_dir : Path, bp_labels : list[str
 
     # Show the plot
     plt.show()
+    plt.rcParams.update({'font.size': default_font_size})
 
 def plot_bp_correlation_heatmap(
     df: pd.DataFrame,

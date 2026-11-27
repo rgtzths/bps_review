@@ -1,11 +1,28 @@
 # bps_review
 
-Code and data artifacts used for a systematic review of best practices (BPs) in ML for telecommunications. The repository includes crawlers, dataset cleaning, statistics extraction, and plotting scripts.
+Code and data for the paper "ML Best Practices Compliance in 6G: A Methodological Review" (Rafael Teixeira, Julio Corona, Rafael Direito, Mário Antunes, Diogo Gomes, Rui L. Aguiar). The paper reviews 157 Q1 journal papers published between 2020 and 2024 that propose ML models for 6G, and checks their compliance with 21 ML best practices (BPs). The repository includes the search exports, the crawlers, the screening workbook, the per-paper labels, and the scripts that produce the figures and statistics in the paper.
+
+## Requirements
+
+- Python 3.12 (pinned in `.python-version`).
+- Analysis dependencies are pinned in `requirements.txt`: matplotlib 3.10.6, seaborn 0.13.2, pandas 2.3.2 and openpyxl 3.1.5.
+- The crawlers additionally need `selenium`, `webdriver-manager` and Firefox. Their versions were not recorded when the searches were run (January 2025), and the database web interfaces have changed since, so the committed exports are the reference data.
+
+Set up an environment with either tool:
+
+```
+uv venv --python 3.12 && uv pip install -r requirements.txt
+```
+
+```
+python3.12 -m venv .venv && .venv/bin/pip install -r requirements.txt
+```
 
 ## Repository layout
 
 ```
 bps_review/
+	.python-version
 	analyze_results.py
 	requirements.txt
 	filter_results.py
@@ -70,20 +87,52 @@ bps_review/
 
 ## Usage
 
-Generate plots from the final dataset:
+Run the commands from the repository root with the environment activated.
+
+Generate Figs. 2, 3, 5 and 6 from the final dataset (written to `figures/`; Fig. 4 needs its own flag, see the table):
 
 ```
 python analyze_results.py --all
 ```
 
-Run specific plots:
+Figures in the paper and the commands that produce them:
+
+| Paper figure | Command | Output file |
+|---|---|---|
+| Fig. 2, compliance by telecommunication category | `python analyze_results.py --heatmap_by_category` | `heatmap_by_category.pdf` |
+| Fig. 3, compliance by year | `python analyze_results.py --heatmap_by_year` | `heatmap_by_year.pdf` |
+| Fig. 4, BP correlation | `python analyze_results.py --plot_bp_correlation_heatmap` | `bp_correlation_heatmap.pdf` |
+| Fig. 5, compliance by ML pipeline section with the General ML row | `python analyze_results.py --heatmap_by_parent_category` | `heatmap_by_parent_category.pdf` |
+| Fig. 6, per-paper labels | `python analyze_results.py --full_heatmap` | `full_heatmap.pdf` |
+
+Statistics reported in the text:
 
 ```
-python analyze_results.py --full_heatmap
-python analyze_results.py --heatmap_by_category
-python analyze_results.py --heatmap_by_parent_category
-python analyze_results.py --results_by_year
+python analyze_results.py --print_results_by_year
+python analyze_results.py --print_compliance_by_telecom_category
+python analyze_results.py --print_bp_correlations
 ```
+
+The General ML row of Fig. 5 is computed from `dataset/serban2020_adoption_ranks.xlsx`, the per-practice adoption shares of Serban et al. (2020), "Adoption and Effects of Software Engineering Best Practices in Machine Learning", ESEM 2020. The sheet's "Partially" and "Not at all" rows are swapped in that export, and `analyze_results.py` swaps them back before scoring the levels 0, 1/3, 2/3 and 1.
+
+Re-run the Q1 filter and de-duplication of the search exports. The script writes `crawler_results_cleaned.csv` to `--output_dir` and also rewrites the `*_quartile_filter.csv` files next to each export:
+
+```
+python filter_results.py --output_dir filtered_results
+```
+
+Record counts at each selection stage (PRISMA 2020 flow):
+
+| Stage | Records |
+|---|---|
+| Identified: IEEE Xplore / Scopus / Web of Science | 505 / 276 / 172 (953) |
+| Removed: journal not Q1 in 2019 to 2023 | 583 |
+| Removed: duplicate DOI | 126 |
+| Screened on title and abstract (`Initial Screening Abstract` sheet) | 244 |
+| Excluded at screening | 76 |
+| Assessed in full text | 168 |
+| Excluded after full-text reading | 11 |
+| Included (`dataset/final_results.csv`) | 157 |
 
 Customize input and output paths:
 
