@@ -9,22 +9,22 @@
   side/.style={box, text width=6.6cm},
   stage/.style={draw, fill=blue!12, rotate=90, minimum width=#1, minimum height=0.7cm, align=center, font=\sffamily\small\bfseries},
   arr/.style={-{Latex[length=2.2mm]}, thick},
-  node distance=0.7cm and 0.9cm]
+  node distance=1.0cm and 0.9cm]
 \node[box] (id) {Records identified from databases (n = 953):\\
   \quad IEEE Xplore (n = 505)\\ \quad Scopus (n = 276)\\ \quad Web of Science (n = 172)};
 \node[side, right=of id] (rm) {Records removed before screening:\\
   \quad Journal not Q1 in 2019 to 2023 (n = 583)\\ \quad Duplicate records (n = 126)};
 \node[box, below=of id] (sc) {Records screened on title and abstract\\(n = 244)};
-\node[side, right=of sc] (ex1) {Records excluded (n = 76)};
+\node[side, right=of sc] (ex1) {Records excluded (n = 76):\\ \quad Survey, tutorial, vision or editorial (n = 47)\\ \quad No ML model proposed (n = 19)\\ \quad Outside telecommunications or 6G (n = 10)};
 \node[box, below=of sc] (el) {Reports assessed for eligibility after\\full-text reading (n = 168)};
-\node[side, right=of el] (ex2) {Reports excluded (n = 11)};
+\node[side, right=of el] (ex2) {Reports excluded (n = 11):\\ \quad Survey, tutorial, vision or perspective (n = 7)\\ \quad No ML model proposed (n = 4)};
 \node[box, below=of el] (in) {Studies included in the review\\(n = 157)};
 \draw[arr] (id) -- (sc); \draw[arr] (id) -- (rm);
 \draw[arr] (sc) -- (el); \draw[arr] (sc) -- (ex1);
 \draw[arr] (el) -- (in); \draw[arr] (el) -- (ex2);
-\node[stage=2.0cm, left=0.25cm of id.west, anchor=south] {Identification};
+\node[stage=2.6cm, left=0.25cm of id.west, anchor=south] {Identification};
 \path (sc.north west) -- (el.south west) coordinate[midway] (scmid);
-\node[stage=3.4cm, anchor=south] at ([xshift=-0.25cm]scmid) {Screening};
+\node[stage=4.9cm, anchor=south] at ([xshift=-0.25cm]scmid) {Screening};
 \node[stage=1.1cm, left=0.25cm of in.west, anchor=south] {Included};
 \end{tikzpicture}
 \end{document}

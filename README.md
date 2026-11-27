@@ -37,6 +37,7 @@ bps_review/
 	dataset/
 		complete_revision_process.xlsx
 		crawler_results_cleaned.csv
+		exclusion_reasons.csv
 		final_results.csv
 		scimagojr_concatenated.csv
 		serban2020_adoption_ranks.xlsx
@@ -135,6 +136,8 @@ Record counts at each selection stage (PRISMA 2020 flow):
 | Included (`dataset/final_results.csv`) | 157 |
 
 The flow diagram in the paper is `figures/prisma_flow.tex`, built with `pdflatex figures/prisma_flow.tex`.
+
+The exclusion reason for each of the 87 excluded records is in `dataset/exclusion_reasons.csv` (stage `title/abstract screening` or `full-text eligibility`).
 
 Customize input and output paths:
 
