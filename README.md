@@ -7,6 +7,7 @@ Code and data artifacts used for a systematic review of best practices (BPs) in 
 ```
 bps_review/
 	analyze_results.py
+	requirements.txt
 	filter_results.py
 	statistics_extractor.py
 	crawlers/
@@ -21,6 +22,7 @@ bps_review/
 		crawler_results_cleaned.csv
 		final_results.csv
 		scimagojr_concatenated.csv
+		serban2020_adoption_ranks.xlsx
 	figures/
 		full_heatmap.pdf
 		full_heatmap.png

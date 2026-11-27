@@ -239,7 +239,24 @@ def print_compliance_by_telecom_category(
         Path(output_path).write_text(markdown_table, encoding="utf-8")
     return markdown_table
 
-def plot_heatmap_by_parent_category(grouped_results : pd.DataFrame, output_dir : Path):
+SERBAN_QUESTIONS_BY_PARENT_CATEGORY = {
+    'Conceptualization': ['Q37'],
+    'Data Handling': ['Q32', 'Q35', 'Q33', 'Q34', 'Q40', 'Q41'],
+    'Model Development\n& Evaluation': ['Q80', 'Q42', 'Q48', 'Q38'],
+    'Model Deployment': ['Q44', 'Q59', 'Q56', 'Q60', 'Q61', 'Q62', 'Q63'],
+    'Publication': ['Q36', 'Q47'],
+}
+
+
+def get_general_ml_by_parent_category(workbook_path : Path) -> list[float]:
+    adoption = pd.read_excel(workbook_path, sheet_name='rank', index_col=0, nrows=4)
+    # The 'Partially' and 'Not at all' rows are swapped in the Serban et al. (2020) ranking export
+    adoption = adoption.rename(index={'Partially': 'Not at all', 'Not at all': 'Partially'})
+    score = (adoption.loc['Partially'] + 2 * adoption.loc['Mostly'] + 3 * adoption.loc['Completely']) / 3
+    return [float(score[questions].mean()) for questions in SERBAN_QUESTIONS_BY_PARENT_CATEGORY.values()]
+
+
+def plot_heatmap_by_parent_category(grouped_results : pd.DataFrame, output_dir : Path, serban_workbook : Path):
     print(grouped_results)
     parent_cat_dict = {
         'Presents the task to solve': 'Conceptualization',
@@ -281,7 +298,8 @@ def plot_heatmap_by_parent_category(grouped_results : pd.DataFrame, output_dir :
     grouped_by_parent = pd.concat([grouped_by_parent, general_telecom_row], ignore_index=True)
 
     # adding General ML as another row
-    general_ml_data = [0.56470295, 0.28473979, 0.82753725, 0.08602814, 0.54932314]
+    general_ml_data = get_general_ml_by_parent_category(serban_workbook)
+    print('General ML:', general_ml_data)
     general_ml_row = pd.DataFrame([['General ML'] + general_ml_data], columns=grouped_by_parent.columns)
     grouped_by_parent = pd.concat([grouped_by_parent, general_ml_row], ignore_index=True)
 
@@ -443,6 +461,7 @@ if __name__ == "__main__":
     parser.add_argument('--all', action='store_true', help='Run all analyses and plots.')
     parser.add_argument('--input_csv', type=str, default='dataset/final_results.csv', help='Path to the input CSV file containing the results.')
     parser.add_argument('--output_dir', type=str, default='figures', help='Directory to save the output plots.')
+    parser.add_argument('--serban_workbook', type=str, default='dataset/serban2020_adoption_ranks.xlsx', help='Path to the workbook with the Serban et al. (2020) adoption shares per practice.')
 
     args = parser.parse_args()
 
@@ -497,7 +516,7 @@ if __name__ == "__main__":
     if args.heatmap_by_category or args.all:
         plot_heatmap_by_category(grouped_results, bp_labels=bp_labels, output_dir=output_dir)
     if args.heatmap_by_parent_category or args.all:
-        plot_heatmap_by_parent_category(grouped_results, output_dir=output_dir)
+        plot_heatmap_by_parent_category(grouped_results, output_dir=output_dir, serban_workbook=Path(args.serban_workbook))
     if args.heatmap_by_year or args.all:
         plot_heatmap_by_year(df, output_dir=output_dir, bp_labels=bp_labels, encoding_dict=encoding_dict)
     if args.print_results_by_year:
