@@ -99,7 +99,7 @@ def plot_bp_correlation_heatmap(
     df: pd.DataFrame,
     bp_labels: list[str],
     encoding_dict: dict[str, float] = None,
-    method: str = "pearson",
+    method: str = "spearman",
     output_dir: Path = None,
     figsize=(12, 10),
     annot: bool = False,
@@ -123,6 +123,7 @@ def plot_bp_correlation_heatmap(
         yticklabels=bp_labels,
         vmin=-1, vmax=1
     )
+    plt.gca().collections[0].colorbar.solids.set_rasterized(False)
 
     plt.xticks(rotation=45, ha='right')
     plt.yticks(rotation=0)
@@ -138,7 +139,7 @@ def print_bp_correlations(
     df: pd.DataFrame,
     bp_labels: list[str],
     encoding_dict: dict[str, float] = None,
-    method: str = "pearson",
+    method: str = "spearman",
     output_path: Path = None,
 ):
     """
@@ -182,12 +183,16 @@ def print_bp_correlations(
 def plot_heatmap_by_category(grouped_results : pd.DataFrame, output_dir : Path, bp_labels : list[str]):
     plt.figure(figsize=(11, 4))
     grouped_results = grouped_results.set_index('Telecom Category')
+    unsearched = [c for c in grouped_results.index if c.startswith('Security')]
+    grouped_results = grouped_results.loc[[c for c in grouped_results.index if c not in unsearched] + unsearched]
     ax = sns.heatmap(
         grouped_results,
         annot=False,
         cmap=sns.color_palette("Blues", 7),
         linewidths=0.8
     )
+    if unsearched:
+        ax.axhline(len(grouped_results) - len(unsearched), color='black', linewidth=2.5)
     cbar = ax.collections[0].colorbar
     cbar.set_ticks([0, 1])
     cbar.set_ticklabels(['Not compliant', 'Compliant'])

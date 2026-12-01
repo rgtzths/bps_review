@@ -26,6 +26,8 @@ bps_review/
 	analyze_results.py
 	requirements.txt
 	filter_results.py
+	inter_rater_agreement.py
+	revision_statistics.py
 	statistics_extractor.py
 	crawlers/
 		ieee.side
@@ -39,6 +41,8 @@ bps_review/
 		crawler_results_cleaned.csv
 		exclusion_reasons.csv
 		final_results.csv
+		journal_length_rules.csv
+		rl_flag.csv
 		scimagojr_concatenated.csv
 		serban2020_adoption_ranks.xlsx
 	figures/
@@ -83,6 +87,8 @@ bps_review/
 - analyze_results.py: generates heatmaps from the final results CSV and can plot year-based averages.
 - filter_results.py: filters and cleans raw crawler outputs.
 - statistics_extractor.py: extracts aggregate statistics for reporting.
+- revision_statistics.py: prints the not-applicable counts, yearly averages, the sensitivity table (non-compliant labels scored 0.5) and the Spearman correlations quoted in the paper. Standard library only.
+- inter_rater_agreement.py: computes a linearly weighted Cohen's kappa per BP between a blind relabel workbook and the final labels. Standard library only.
 - crawlers/*: scrapers for IEEE Xplore, Scopus, and Web of Science.
 - scimagojr/preprocess_scimagojr.py: prepares ScimagoJR data for filtering.
 
@@ -112,7 +118,20 @@ Statistics reported in the text:
 python analyze_results.py --print_results_by_year
 python analyze_results.py --print_compliance_by_telecom_category
 python analyze_results.py --print_bp_correlations
+python revision_statistics.py
 ```
+
+The correlation heatmap and the printed correlations use Spearman's rank correlation by default.
+
+Inter-reviewer agreement on the blind relabel of the first 20 papers:
+
+```
+python inter_rater_agreement.py <relabel workbook>.xlsx
+```
+
+`dataset/rl_flag.csv` flags each work as reinforcement learning (RL) when its title or abstract reports an RL method, with the matched text as evidence; `revision_statistics.py` uses it for the RL against non-RL comparison.
+
+`dataset/journal_length_rules.csv` lists the article-length rule of each of the 32 journals in the sample, with its source and the date it was checked. IEEE journals with page allowances come from the 2026 IEEE Article Processing Charge list.
 
 The General ML row of Fig. 5 is computed from `dataset/serban2020_adoption_ranks.xlsx`, the per-practice adoption shares of Serban et al. (2020), "Adoption and Effects of Software Engineering Best Practices in Machine Learning", ESEM 2020. The sheet's "Partially" and "Not at all" rows are swapped in that export, and `analyze_results.py` swaps them back before scoring the levels 0, 1/3, 2/3 and 1.
 
