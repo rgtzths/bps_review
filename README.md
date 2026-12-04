@@ -96,7 +96,7 @@ bps_review/
 
 Run the commands from the repository root with the environment activated.
 
-Generate Figs. 2, 3, 5 and 6 from the final dataset (written to `figures/`; Fig. 4 needs its own flag, see the table):
+Generate Figs. 3, 4, 6 and 7 from the final dataset (written to `figures/`; Fig. 5 needs its own flag, see the table):
 
 ```
 python analyze_results.py --all
@@ -106,11 +106,11 @@ Figures in the paper and the commands that produce them:
 
 | Paper figure | Command | Output file |
 |---|---|---|
-| Fig. 2, compliance by telecommunication category | `python analyze_results.py --heatmap_by_category` | `heatmap_by_category.pdf` |
-| Fig. 3, compliance by year | `python analyze_results.py --heatmap_by_year` | `heatmap_by_year.pdf` |
-| Fig. 4, BP correlation | `python analyze_results.py --plot_bp_correlation_heatmap` | `bp_correlation_heatmap.pdf` |
-| Fig. 5, compliance by ML pipeline section with the General ML row | `python analyze_results.py --heatmap_by_parent_category` | `heatmap_by_parent_category.pdf` |
-| Fig. 6, per-paper labels | `python analyze_results.py --full_heatmap` | `full_heatmap.pdf` |
+| Fig. 3, compliance by telecommunication category | `python analyze_results.py --heatmap_by_category` | `heatmap_by_category.pdf` |
+| Fig. 4, compliance by year | `python analyze_results.py --heatmap_by_year` | `heatmap_by_year.pdf` |
+| Fig. 5, BP correlation | `python analyze_results.py --plot_bp_correlation_heatmap` | `bp_correlation_heatmap.pdf` |
+| Fig. 6, compliance by ML pipeline section with the General ML row | `python analyze_results.py --heatmap_by_parent_category` | `heatmap_by_parent_category.pdf` |
+| Fig. 7, per-paper labels | `python analyze_results.py --full_heatmap` | `full_heatmap.pdf` |
 
 Statistics reported in the text:
 
@@ -129,6 +129,8 @@ Inter-reviewer agreement on the blind relabel of the first 20 papers:
 python inter_rater_agreement.py <relabel workbook>.xlsx
 ```
 
+The blind relabel of the first 20 papers is `dataset/blind_relabel_first20.xlsx`; `python inter_rater_agreement.py dataset/blind_relabel_first20.xlsx` reproduces `dataset/blind_relabel_kappa.txt`, the per-BP agreement reported in the paper.
+
 To compare two independent relabels of the same papers instead of a relabel and the final labels:
 
 ```
@@ -139,7 +141,7 @@ python inter_rater_agreement.py <first workbook>.xlsx --against_xlsx <second wor
 
 `dataset/journal_length_rules.csv` lists the article-length rule of each of the 32 journals in the sample, with its source and the date it was checked. IEEE journals with page allowances come from the 2026 IEEE Article Processing Charge list.
 
-The General ML row of Fig. 5 is computed from `dataset/serban2020_adoption_ranks.xlsx`, the per-practice adoption shares of Serban et al. (2020), "Adoption and Effects of Software Engineering Best Practices in Machine Learning", ESEM 2020. The scores come from the raw responses in the "full data" sheet: the answers Not at all, Partially, Mostly and Completely are scored 0, 1/3, 2/3 and 1, answers stating that a practice does not apply are excluded, and each pipeline section averages its practices. `revision_statistics.py` prints the same values with the standard library. The General Telecommunications row is the unweighted mean of the seven searched categories, without Security and Privacy.
+The General ML row of Fig. 6 is computed from `dataset/serban2020_adoption_ranks.xlsx`, the per-practice adoption shares of Serban et al. (2020), "Adoption and Effects of Software Engineering Best Practices in Machine Learning", ESEM 2020. The scores come from the raw responses in the "full data" sheet: the answers Not at all, Partially, Mostly and Completely are scored 0, 1/3, 2/3 and 1, blank answers and answers stating that a practice does not apply are excluded, "Our training objectives change per experiment" is scored as Not at all, and each pipeline section averages its practices. `revision_statistics.py` prints the same values with the standard library. The telecommunications average row is the unweighted mean of the seven searched categories, without Security and Privacy, which is drawn below a separator.
 
 Re-run the Q1 filter and de-duplication of the search exports. The script writes `crawler_results_cleaned.csv` to `--output_dir` and also rewrites the `*_quartile_filter.csv` files next to each export:
 
@@ -160,7 +162,7 @@ Record counts at each selection stage (PRISMA 2020 flow):
 | Excluded after full-text reading | 11 |
 | Included (`dataset/final_results.csv`) | 157 |
 
-The flow diagram in the paper is `figures/prisma_flow.tex`, built with `pdflatex figures/prisma_flow.tex`.
+The flow diagram in the paper (Fig. 2) is `figures/prisma_flow.tex`, built with `pdflatex figures/prisma_flow.tex`.
 
 The exclusion reason for each of the 87 excluded records is in `dataset/exclusion_reasons.csv` (stage `title/abstract screening` or `full-text eligibility`).
 

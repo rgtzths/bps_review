@@ -25,7 +25,7 @@ SERBAN_QUESTIONS = {
     'Model Deployment': ['Q44', 'Q59', 'Q56', 'Q60', 'Q61', 'Q62', 'Q63'],
     'Publication': ['Q36', 'Q47'],
 }
-SERBAN_ANSWER_SCORES = {'Not at all': 0.0, 'Partially': 1 / 3, 'Mostly': 2 / 3, 'Completely': 1.0}
+SERBAN_ANSWER_SCORES = {'Not at all': 0.0, 'Our training objectives change per experiment': 0.0, 'Partially': 1 / 3, 'Mostly': 2 / 3, 'Completely': 1.0}
 
 
 def load(path):
@@ -96,6 +96,12 @@ def print_sensitivity(papers):
         print(f'  {section} | {reported:.2f} | {lenient:.2f}')
 
 
+def spearman(papers, a, b):
+    both = [(score(p[column(a)]), score(p[column(b)])) for p in papers]
+    both = [(x, y) for x, y in both if x is not None and y is not None]
+    return statistics.correlation([x for x, _ in both], [y for _, y in both], method='ranked')
+
+
 def print_correlations(papers, threshold=0.4, weak=0.3):
     pairs = []
     sizes = []
@@ -149,6 +155,9 @@ def print_rl_comparison(papers, rl_csv):
     print(f"Works without data division (BP 7 = No): {len(without_division)}, of which RL: {sum(rl[p[3].strip().lower()] for p in without_division)}")
     for label in ('3', '7', '14.1'):
         print(f"  BP {label}: RL {bp_mean(groups['RL'], label):.2f}, not RL {bp_mean(groups['not RL'], label):.2f}")
+    print('Spearman correlations within each group:')
+    for a, b in (('3', '14.1'), ('7', '14.1'), ('3', '7')):
+        print(f"  BP {a} and BP {b}: RL {spearman(groups['RL'], a, b):.2f}, not RL {spearman(groups['not RL'], a, b):.2f}")
 
 
 if __name__ == '__main__':

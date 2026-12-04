@@ -258,7 +258,7 @@ SERBAN_QUESTIONS_BY_PARENT_CATEGORY = {
 }
 
 
-SERBAN_ANSWER_SCORES = {'Not at all': 0.0, 'Partially': 1 / 3, 'Mostly': 2 / 3, 'Completely': 1.0}
+SERBAN_ANSWER_SCORES = {'Not at all': 0.0, 'Our training objectives change per experiment': 0.0, 'Partially': 1 / 3, 'Mostly': 2 / 3, 'Completely': 1.0}
 
 
 def get_general_ml_by_parent_category(workbook_path : Path) -> list[float]:
@@ -305,7 +305,8 @@ def plot_heatmap_by_parent_category(grouped_results : pd.DataFrame, output_dir :
 
     searched = ~grouped_by_parent['Telecom Category'].str.startswith('Security')
     general_telecom_data = grouped_by_parent.loc[searched, parent_categories].mean().values
-    general_telecom_row = pd.DataFrame([['General Telecommunications'] + list(general_telecom_data)], columns=grouped_by_parent.columns)
+    general_telecom_row = pd.DataFrame([['Telecommunications average (7 categories)'] + list(general_telecom_data)], columns=grouped_by_parent.columns)
+    grouped_by_parent = pd.concat([grouped_by_parent[searched], grouped_by_parent[~searched]], ignore_index=True)
     grouped_by_parent = pd.concat([grouped_by_parent, general_telecom_row], ignore_index=True)
 
     # adding General ML as another row
@@ -330,6 +331,8 @@ def plot_heatmap_by_parent_category(grouped_results : pd.DataFrame, output_dir :
 
     ax.set_ylim(bottom - gap_factor * row_height, top)
 
+    ax.axhline(int(searched.sum()), color='black', linewidth=2.5)
+    ax.axhline(len(searched), color='black', linewidth=2.5)
     cbar = ax.collections[0].colorbar
     cbar.set_ticks([0, 0.25, 0.5, 0.75, 1])
     # plt.title('Compliance Levels by ML Category')
