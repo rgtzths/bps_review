@@ -103,7 +103,7 @@ def plot_bp_correlation_heatmap(
     output_dir: Path = None,
     figsize=(12, 10),
     annot: bool = False,
-    cmap: str = "Blues",
+    cmap: str = "RdBu_r",
 ):
     """
     Plots the correlation matrix between the best practices (BPs) as a heatmap.
@@ -116,8 +116,12 @@ def plot_bp_correlation_heatmap(
     plt.figure(figsize=figsize)
     sns.heatmap(
         corr,
-        annot=annot,
+        mask=np.triu(np.ones_like(corr, dtype=bool)),
+        annot=True,
+        fmt='.2f',
+        annot_kws={'size': 6},
         cmap=cmap,
+        center=0,
         linewidths=0.8,
         xticklabels=bp_labels,
         yticklabels=bp_labels,
@@ -127,6 +131,7 @@ def plot_bp_correlation_heatmap(
 
     plt.xticks(rotation=45, ha='right')
     plt.yticks(rotation=0)
+    plt.tick_params(left=False, bottom=False)
     plt.tight_layout()
 
     if output_dir is not None:
@@ -189,13 +194,13 @@ def plot_heatmap_by_category(grouped_results : pd.DataFrame, output_dir : Path, 
         grouped_results,
         annot=False,
         cmap=sns.color_palette("Blues", 7),
+        vmin=0, vmax=1,
         linewidths=0.8
     )
     if unsearched:
         ax.axhline(len(grouped_results) - len(unsearched), color='black', linewidth=2.5)
     cbar = ax.collections[0].colorbar
-    cbar.set_ticks([0, 1])
-    cbar.set_ticklabels(['Not compliant', 'Compliant'])
+    cbar.set_ticks([0, 0.25, 0.5, 0.75, 1])
 
     ax.set_xticks(np.arange(len(grouped_results.columns))+0.5)
     ax.set_xticklabels(bp_labels, rotation=45, ha='right')
@@ -253,12 +258,13 @@ SERBAN_QUESTIONS_BY_PARENT_CATEGORY = {
 }
 
 
+SERBAN_ANSWER_SCORES = {'Not at all': 0.0, 'Partially': 1 / 3, 'Mostly': 2 / 3, 'Completely': 1.0}
+
+
 def get_general_ml_by_parent_category(workbook_path : Path) -> list[float]:
-    adoption = pd.read_excel(workbook_path, sheet_name='rank', index_col=0, nrows=4)
-    # The 'Partially' and 'Not at all' rows are swapped in the Serban et al. (2020) ranking export
-    adoption = adoption.rename(index={'Partially': 'Not at all', 'Not at all': 'Partially'})
-    score = (adoption.loc['Partially'] + 2 * adoption.loc['Mostly'] + 3 * adoption.loc['Completely']) / 3
-    return [float(score[questions].mean()) for questions in SERBAN_QUESTIONS_BY_PARENT_CATEGORY.values()]
+    responses = pd.read_excel(workbook_path, sheet_name='full data', dtype=str, keep_default_na=False)
+    score = {q: responses[q].map(SERBAN_ANSWER_SCORES).mean() for qs in SERBAN_QUESTIONS_BY_PARENT_CATEGORY.values() for q in qs}
+    return [float(np.mean([score[q] for q in questions])) for questions in SERBAN_QUESTIONS_BY_PARENT_CATEGORY.values()]
 
 
 def plot_heatmap_by_parent_category(grouped_results : pd.DataFrame, output_dir : Path, serban_workbook : Path):
@@ -297,8 +303,8 @@ def plot_heatmap_by_parent_category(grouped_results : pd.DataFrame, output_dir :
         grouped_by_parent[parent] = grouped_results[cols].mean(axis=1)
 
 
-    # adding a new row for General Telecommunications (is a average of all columns)
-    general_telecom_data = grouped_by_parent[parent_categories].mean().values
+    searched = ~grouped_by_parent['Telecom Category'].str.startswith('Security')
+    general_telecom_data = grouped_by_parent.loc[searched, parent_categories].mean().values
     general_telecom_row = pd.DataFrame([['General Telecommunications'] + list(general_telecom_data)], columns=grouped_by_parent.columns)
     grouped_by_parent = pd.concat([grouped_by_parent, general_telecom_row], ignore_index=True)
 
@@ -313,6 +319,7 @@ def plot_heatmap_by_parent_category(grouped_results : pd.DataFrame, output_dir :
         grouped_by_parent.set_index('Telecom Category'),
         annot=False,
         cmap=sns.color_palette("Blues", 7),
+        vmin=0, vmax=1,
         linewidths=0.8,
     )
 
@@ -324,8 +331,7 @@ def plot_heatmap_by_parent_category(grouped_results : pd.DataFrame, output_dir :
     ax.set_ylim(bottom - gap_factor * row_height, top)
 
     cbar = ax.collections[0].colorbar
-    cbar.set_ticks([0, 0.85])
-    cbar.set_ticklabels(['Not compliant', 'Compliant'])
+    cbar.set_ticks([0, 0.25, 0.5, 0.75, 1])
     # plt.title('Compliance Levels by ML Category')
     plt.xticks(rotation=45, ha='right')
     # removing the ylabel
@@ -364,7 +370,9 @@ def plot_heatmap_by_year(
 ):
 
     grouped_by_year = get_results_by_year(df, encoding_dict=encoding_dict)
+    counts = df['Year'].value_counts()
     table = grouped_by_year.set_index('Year').T
+    table.columns = [f'{year} (n={counts[year]})' for year in table.columns]
 
     if len(bp_labels) == len(table.index):
         table.index = bp_labels
@@ -374,8 +382,10 @@ def plot_heatmap_by_year(
         table,
         annot=False,
         cmap=sns.color_palette("Blues", 7),
+        vmin=0, vmax=1,
         linewidths=0.8
     )
+    ax.collections[0].colorbar.set_ticks([0, 0.25, 0.5, 0.75, 1])
 
     ax.set_xticks(np.arange(len(table.columns)) + 0.5)
     ax.set_xticklabels([str(col) for col in table.columns], rotation=45, ha='right')
@@ -492,15 +502,13 @@ if __name__ == "__main__":
 
     # Preparing data for grouped heatmap plots #
     # adding break-lines in Telecom Category to better displayed in the heatmap
-    break_line_dict = {
-        'Channel and Physical Layer': 'Channel Man & PHY layer',
-        'Network Slicing and Management': 'Network Slicing & Management',
-        'Resource and Traffic Management': 'Resource & Traffic Management',
-        'User Mobility and Positioning': 'User Mobility & Positioning',
+    section_titles = {
+        'Channel and Physical Layer': 'Channel Management and Physical Layer',
         'Computing and Edge': 'Edge Computing',
-        'Security and Privacy': 'Security & Privacy',
     }
-    results['Telecom Category'] = results['Telecom Category'].replace(break_line_dict)
+    results['Telecom Category'] = results['Telecom Category'].replace(section_titles)
+    category_counts = results['Telecom Category'].value_counts()
+    results['Telecom Category'] = results['Telecom Category'].map(lambda c: f'{c} (n={category_counts[c]})')
 
     # encoding the values
     encoding_dict = {

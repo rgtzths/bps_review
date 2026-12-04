@@ -121,7 +121,7 @@ python analyze_results.py --print_bp_correlations
 python revision_statistics.py
 ```
 
-The correlation heatmap and the printed correlations use Spearman's rank correlation by default.
+The correlation heatmap and the printed correlations use Spearman's rank correlation by default. Each pair uses the works labeled on both of its BPs, so not-applicable labels remove a work only from the pairs that involve them.
 
 Inter-reviewer agreement on the blind relabel of the first 20 papers:
 
@@ -129,11 +129,17 @@ Inter-reviewer agreement on the blind relabel of the first 20 papers:
 python inter_rater_agreement.py <relabel workbook>.xlsx
 ```
 
+To compare two independent relabels of the same papers instead of a relabel and the final labels:
+
+```
+python inter_rater_agreement.py <first workbook>.xlsx --against_xlsx <second workbook>.xlsx
+```
+
 `dataset/rl_flag.csv` flags each work as reinforcement learning (RL) when its title or abstract reports an RL method, with the matched text as evidence; `revision_statistics.py` uses it for the RL against non-RL comparison.
 
 `dataset/journal_length_rules.csv` lists the article-length rule of each of the 32 journals in the sample, with its source and the date it was checked. IEEE journals with page allowances come from the 2026 IEEE Article Processing Charge list.
 
-The General ML row of Fig. 5 is computed from `dataset/serban2020_adoption_ranks.xlsx`, the per-practice adoption shares of Serban et al. (2020), "Adoption and Effects of Software Engineering Best Practices in Machine Learning", ESEM 2020. The sheet's "Partially" and "Not at all" rows are swapped in that export, and `analyze_results.py` swaps them back before scoring the levels 0, 1/3, 2/3 and 1.
+The General ML row of Fig. 5 is computed from `dataset/serban2020_adoption_ranks.xlsx`, the per-practice adoption shares of Serban et al. (2020), "Adoption and Effects of Software Engineering Best Practices in Machine Learning", ESEM 2020. The scores come from the raw responses in the "full data" sheet: the answers Not at all, Partially, Mostly and Completely are scored 0, 1/3, 2/3 and 1, answers stating that a practice does not apply are excluded, and each pipeline section averages its practices. `revision_statistics.py` prints the same values with the standard library. The General Telecommunications row is the unweighted mean of the seven searched categories, without Security and Privacy.
 
 Re-run the Q1 filter and de-duplication of the search exports. The script writes `crawler_results_cleaned.csv` to `--output_dir` and also rewrites the `*_quartile_filter.csv` files next to each export:
 

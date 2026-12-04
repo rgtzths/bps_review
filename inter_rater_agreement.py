@@ -19,7 +19,7 @@ def column_index(ref):
     return index - 1
 
 
-def read_relabel_sheet(path, sheet_name='Labels'):
+def read_sheet_rows(path, sheet_name):
     with zipfile.ZipFile(path) as archive:
         shared = []
         if 'xl/sharedStrings.xml' in archive.namelist():
@@ -43,6 +43,11 @@ def read_relabel_sheet(path, sheet_name='Labels'):
                     value = cell.find('m:v', NS).text
                 values[column_index(cell.get('r'))] = value.strip()
             rows.append(values)
+    return rows
+
+
+def read_relabel_sheet(path, sheet_name='Labels'):
+    rows = read_sheet_rows(path, sheet_name)
     header = rows[0]
     doi_column = next(i for i, v in header.items() if v == 'DOI')
     bp_columns = {v.replace('BP ', ''): i for i, v in header.items() if v.startswith('BP ')}

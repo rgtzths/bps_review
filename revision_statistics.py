@@ -4,6 +4,8 @@ import itertools
 import statistics
 from pathlib import Path
 
+from inter_rater_agreement import read_sheet_rows
+
 ENCODING = {'Yes': 1.0, 'Partial': 0.5, 'No': 0.0}
 NOT_APPLICABLE = {'NA', 'N/A'}
 BP_LABELS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '10', '11', '12', '13', '14.1', '14.2', '15', '16', '17', '18', '19', '20', '21']
@@ -15,6 +17,15 @@ PIPELINE_SECTIONS = {
     'Publication': BP_LABELS[18:22],
 }
 FIRST_BP_COLUMN = 6
+MAGAZINE_ISSNS = {'08908044', '1558156X', '15361284', '01636804', '10897801'}
+SERBAN_QUESTIONS = {
+    'Conceptualization': ['Q37'],
+    'Data Handling': ['Q32', 'Q35', 'Q33', 'Q34', 'Q40', 'Q41'],
+    'Model Development & Evaluation': ['Q80', 'Q42', 'Q48', 'Q38'],
+    'Model Deployment': ['Q44', 'Q59', 'Q56', 'Q60', 'Q61', 'Q62', 'Q63'],
+    'Publication': ['Q36', 'Q47'],
+}
+SERBAN_ANSWER_SCORES = {'Not at all': 0.0, 'Partially': 1 / 3, 'Mostly': 2 / 3, 'Completely': 1.0}
 
 
 def load(path):
@@ -71,9 +82,13 @@ def print_by_year(papers):
         print(f'  {year}: {average_compliance(group):.2f} ({len(group)} works)')
 
 
+def searched_categories(papers):
+    return {c: g for c, g in by_group(papers, lambda p: p[5]).items() if not c.startswith('Security')}
+
+
 def print_sensitivity(papers):
-    categories = by_group(papers, lambda p: p[5])
-    print('Compliance per pipeline section, mean over telecommunication categories:')
+    categories = searched_categories(papers)
+    print(f'Compliance per pipeline section, unweighted mean over the {len(categories)} searched telecommunication categories:')
     print('  section | reported | non-compliant as 0.5')
     for section, labels in PIPELINE_SECTIONS.items():
         reported = statistics.mean(average_compliance(g, labels, 0.0) for g in categories.values())
@@ -101,6 +116,28 @@ def print_correlations(papers, threshold=0.4, weak=0.3):
             print(f'  BP {a} and BP {b}: {r:.2f}')
 
 
+def print_magazines(papers):
+    groups = {'magazines': [], 'other journals': []}
+    for paper in papers:
+        groups['magazines' if paper[2].strip().zfill(8) in MAGAZINE_ISSNS else 'other journals'].append(paper)
+    print('Magazine articles against other journals:')
+    for name, group in groups.items():
+        means = ', '.join(f'BP {l} {bp_mean(group, l):.2f}' for l in ('6', '9', '12', '13'))
+        print(f'  {name}: {len(group)} works, average compliance {average_compliance(group):.2f}, {means}')
+
+
+def print_general_ml(workbook):
+    rows = read_sheet_rows(workbook, 'full data')
+    header = {v: k for k, v in rows[0].items()}
+    print('General ML (Serban et al.), raw responses, not-applicable answers excluded:')
+    for section, questions in SERBAN_QUESTIONS.items():
+        per_question = []
+        for q in questions:
+            values = [SERBAN_ANSWER_SCORES[r[header[q]]] for r in rows[1:] if r.get(header[q]) in SERBAN_ANSWER_SCORES]
+            per_question.append(statistics.mean(values))
+        print(f'  {section}: {statistics.mean(per_question):.2f}')
+
+
 def print_rl_comparison(papers, rl_csv):
     with open(rl_csv, encoding='utf-8') as f:
         rl = {row['DOI'].strip().lower(): row['RL'] == 'Yes' for row in csv.DictReader(f)}
@@ -118,6 +155,7 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser(description='Statistics quoted in the revised manuscript.')
     parser.add_argument('--input_csv', type=Path, default=Path('dataset/final_results.csv'))
     parser.add_argument('--rl_csv', type=Path, default=Path('dataset/rl_flag.csv'))
+    parser.add_argument('--serban_workbook', type=Path, default=Path('dataset/serban2020_adoption_ranks.xlsx'))
     args = parser.parse_args()
     papers = load(args.input_csv)
     print(f'Works: {len(papers)}')
@@ -127,3 +165,5 @@ if __name__ == '__main__':
     print_sensitivity(papers)
     print_correlations(papers)
     print_rl_comparison(papers, args.rl_csv)
+    print_magazines(papers)
+    print_general_ml(args.serban_workbook)

@@ -16,15 +16,18 @@
   \quad Journal not Q1 in 2019 to 2023 (n = 583)\\ \quad Duplicate records (n = 126)};
 \node[box, below=of id] (sc) {Records screened on title and abstract\\(n = 244)};
 \node[side, right=of sc] (ex1) {Records excluded (n = 76):\\ \quad Survey, tutorial, vision or editorial (n = 47)\\ \quad No ML model proposed (n = 19)\\ \quad Outside telecommunications or 6G (n = 10)};
-\node[box, below=of sc] (el) {Reports assessed for eligibility after\\full-text reading (n = 168)};
+\node[box, below=of sc] (rt) {Reports sought for retrieval\\(n = 168)};
+\node[side, right=of rt] (nr) {Reports not retrieved\\(n = 0)};
+\node[box, below=of rt] (el) {Reports assessed for eligibility after\\full-text reading (n = 168)};
 \node[side, right=of el] (ex2) {Reports excluded (n = 11):\\ \quad Survey, tutorial, vision or perspective (n = 7)\\ \quad No ML model proposed (n = 4)};
 \node[box, below=of el] (in) {Studies included in the review\\(n = 157)};
 \draw[arr] (id) -- (sc); \draw[arr] (id) -- (rm);
-\draw[arr] (sc) -- (el); \draw[arr] (sc) -- (ex1);
+\draw[arr] (sc) -- (rt); \draw[arr] (sc) -- (ex1);
+\draw[arr] (rt) -- (el); \draw[arr] (rt) -- (nr);
 \draw[arr] (el) -- (in); \draw[arr] (el) -- (ex2);
 \node[stage=2.6cm, left=0.25cm of id.west, anchor=south] {Identification};
 \path (sc.north west) -- (el.south west) coordinate[midway] (scmid);
-\node[stage=4.9cm, anchor=south] at ([xshift=-0.25cm]scmid) {Screening};
+\node[stage=7.0cm, anchor=south] at ([xshift=-0.25cm]scmid) {Screening};
 \node[stage=1.1cm, left=0.25cm of in.west, anchor=south] {Included};
 \end{tikzpicture}
 \end{document}
