@@ -4,7 +4,7 @@ import itertools
 import statistics
 from pathlib import Path
 
-from inter_rater_agreement import read_sheet_rows
+from inter_rater_agreement import ORDINAL, read_final_labels, read_relabel_sheet, read_sheet_rows
 
 ENCODING = {'Yes': 1.0, 'Partial': 0.5, 'No': 0.0}
 NOT_APPLICABLE = {'NA', 'N/A'}
@@ -82,6 +82,14 @@ def print_by_year(papers):
         print(f'  {year}: {average_compliance(group):.2f} ({len(group)} works)')
 
 
+def print_bp_by_year(papers, high=0.7, low=0.3):
+    years = by_group(papers, lambda p: p[1])
+    print(f'Mean compliance per BP and year (high above {high}, low below {low}):')
+    print('  BP | ' + ' | '.join(years))
+    for label in BP_LABELS:
+        print(f'  {label} | ' + ' | '.join(f'{bp_mean(group, label):.3f}' for group in years.values()))
+
+
 def searched_categories(papers):
     return {c: g for c, g in by_group(papers, lambda p: p[5]).items() if not c.startswith('Security')}
 
@@ -128,8 +136,10 @@ def print_magazines(papers):
         groups['magazines' if paper[2].strip().zfill(8) in MAGAZINE_ISSNS else 'other journals'].append(paper)
     print('Magazine articles against other journals:')
     for name, group in groups.items():
-        means = ', '.join(f'BP {l} {bp_mean(group, l):.2f}' for l in ('6', '9', '12', '13'))
+        means = ', '.join(f'BP {l} {bp_mean(group, l):.2f}' for l in ('4', '6', '9', '12', '13'))
         print(f'  {name}: {len(group)} works, average compliance {average_compliance(group):.2f}, {means}')
+    gaps = sorted(((bp_mean(groups['other journals'], l) - bp_mean(groups['magazines'], l), l) for l in BP_LABELS), reverse=True)
+    print('  largest gaps (other journals minus magazines): ' + ', '.join(f'BP {l} {gap:.2f}' for gap, l in gaps[:5]))
 
 
 def print_general_ml(workbook):
@@ -142,6 +152,17 @@ def print_general_ml(workbook):
             values = [SERBAN_ANSWER_SCORES[r[header[q]]] for r in rows[1:] if r.get(header[q]) in SERBAN_ANSWER_SCORES]
             per_question.append(statistics.mean(values))
         print(f'  {section}: {statistics.mean(per_question):.2f}')
+
+
+def print_relabel_totals(relabel_xlsx, input_csv):
+    relabel = read_relabel_sheet(relabel_xlsx)
+    final = read_final_labels(input_csv)
+    pairs = [(final[doi][bp], labels[bp]) for doi, labels in relabel.items() for bp in BP_LABELS if bp in labels]
+    disagreements = [(f, r) for f, r in pairs if f != r]
+    ordinal = [(ORDINAL[f], ORDINAL[r]) for f, r in disagreements if f in ORDINAL and r in ORDINAL]
+    print(f'Blind relabel of {len(relabel)} papers against the final labels:')
+    print(f'  pairs: {len(pairs)}, agreements: {len(pairs) - len(disagreements)}, disagreements: {len(disagreements)}')
+    print(f'  relabel higher: {sum(r > f for f, r in ordinal)}, relabel lower: {sum(r < f for f, r in ordinal)}, involving not applicable: {len(disagreements) - len(ordinal)}')
 
 
 def print_rl_comparison(papers, rl_csv):
@@ -165,14 +186,17 @@ if __name__ == '__main__':
     parser.add_argument('--input_csv', type=Path, default=Path('dataset/final_results.csv'))
     parser.add_argument('--rl_csv', type=Path, default=Path('dataset/rl_flag.csv'))
     parser.add_argument('--serban_workbook', type=Path, default=Path('dataset/serban2020_adoption_ranks.xlsx'))
+    parser.add_argument('--relabel_xlsx', type=Path, default=Path('dataset/blind_relabel_first20.xlsx'))
     args = parser.parse_args()
     papers = load(args.input_csv)
     print(f'Works: {len(papers)}')
     print(f'Average compliance across all BPs: {average_compliance(papers):.2f}')
     print_not_applicable(papers)
     print_by_year(papers)
+    print_bp_by_year(papers)
     print_sensitivity(papers)
     print_correlations(papers)
     print_rl_comparison(papers, args.rl_csv)
     print_magazines(papers)
     print_general_ml(args.serban_workbook)
+    print_relabel_totals(args.relabel_xlsx, args.input_csv)

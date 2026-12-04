@@ -87,7 +87,7 @@ bps_review/
 - analyze_results.py: generates heatmaps from the final results CSV and can plot year-based averages.
 - filter_results.py: filters and cleans raw crawler outputs.
 - statistics_extractor.py: extracts aggregate statistics for reporting.
-- revision_statistics.py: prints the not-applicable counts, yearly averages, the sensitivity table (non-compliant labels scored 0.5) and the Spearman correlations quoted in the paper. Standard library only.
+- revision_statistics.py: prints the not-applicable counts, yearly averages, per-BP yearly means, the sensitivity table (non-compliant labels scored 0.5), the Spearman correlations, the magazine comparison and the blind relabel totals quoted in the paper. Standard library only.
 - inter_rater_agreement.py: computes a linearly weighted Cohen's kappa per BP between a blind relabel workbook and the final labels. Standard library only.
 - crawlers/*: scrapers for IEEE Xplore, Scopus, and Web of Science.
 - scimagojr/preprocess_scimagojr.py: prepares ScimagoJR data for filtering.
@@ -96,7 +96,7 @@ bps_review/
 
 Run the commands from the repository root with the environment activated.
 
-Generate Figs. 3, 4, 6 and 7 from the final dataset (written to `figures/`; Fig. 5 needs its own flag, see the table):
+Generate Figs. 5, 6, 8 and 9 from the final dataset (written to `figures/`; Fig. 7 needs its own flag, see the table):
 
 ```
 python analyze_results.py --all
@@ -106,11 +106,11 @@ Figures in the paper and the commands that produce them:
 
 | Paper figure | Command | Output file |
 |---|---|---|
-| Fig. 3, compliance by telecommunication category | `python analyze_results.py --heatmap_by_category` | `heatmap_by_category.pdf` |
-| Fig. 4, compliance by year | `python analyze_results.py --heatmap_by_year` | `heatmap_by_year.pdf` |
-| Fig. 5, BP correlation | `python analyze_results.py --plot_bp_correlation_heatmap` | `bp_correlation_heatmap.pdf` |
-| Fig. 6, compliance by ML pipeline section with the General ML row | `python analyze_results.py --heatmap_by_parent_category` | `heatmap_by_parent_category.pdf` |
-| Fig. 7, per-paper labels | `python analyze_results.py --full_heatmap` | `full_heatmap.pdf` |
+| Fig. 5, compliance by telecommunication category | `python analyze_results.py --heatmap_by_category` | `heatmap_by_category.pdf` |
+| Fig. 6, compliance by year | `python analyze_results.py --heatmap_by_year` | `heatmap_by_year.pdf` |
+| Fig. 7, BP correlation | `python analyze_results.py --plot_bp_correlation_heatmap` | `bp_correlation_heatmap.pdf` |
+| Fig. 8, compliance by ML pipeline section with the General ML row | `python analyze_results.py --heatmap_by_parent_category` | `heatmap_by_parent_category.pdf` |
+| Fig. 9, per-paper labels | `python analyze_results.py --full_heatmap` | `full_heatmap.pdf` |
 
 Statistics reported in the text:
 
@@ -141,7 +141,7 @@ python inter_rater_agreement.py <first workbook>.xlsx --against_xlsx <second wor
 
 `dataset/journal_length_rules.csv` lists the article-length rule of each of the 32 journals in the sample, with its source and the date it was checked. IEEE journals with page allowances come from the 2026 IEEE Article Processing Charge list.
 
-The General ML row of Fig. 6 is computed from `dataset/serban2020_adoption_ranks.xlsx`, the per-practice adoption shares of Serban et al. (2020), "Adoption and Effects of Software Engineering Best Practices in Machine Learning", ESEM 2020. The scores come from the raw responses in the "full data" sheet: the answers Not at all, Partially, Mostly and Completely are scored 0, 1/3, 2/3 and 1, blank answers and answers stating that a practice does not apply are excluded, "Our training objectives change per experiment" is scored as Not at all, and each pipeline section averages its practices. `revision_statistics.py` prints the same values with the standard library. The telecommunications average row is the unweighted mean of the seven searched categories, without Security and Privacy, which is drawn below a separator.
+The General ML row of Fig. 8 is computed from `dataset/serban2020_adoption_ranks.xlsx`, the per-practice adoption shares of Serban et al. (2020), "Adoption and Effects of Software Engineering Best Practices in Machine Learning", ESEM 2020. The scores come from the raw responses in the "full data" sheet: the answers Not at all, Partially, Mostly and Completely are scored 0, 1/3, 2/3 and 1, blank answers and answers stating that a practice does not apply are excluded, "Our training objectives change per experiment" is scored as Not at all, and each pipeline section averages its practices. `revision_statistics.py` prints the same values with the standard library. The telecommunications average row is the unweighted mean of the seven searched categories, without Security and Privacy, which is drawn below a separator.
 
 Re-run the Q1 filter and de-duplication of the search exports. The script writes `crawler_results_cleaned.csv` to `--output_dir` and also rewrites the `*_quartile_filter.csv` files next to each export:
 
@@ -162,7 +162,7 @@ Record counts at each selection stage (PRISMA 2020 flow):
 | Excluded after full-text reading | 11 |
 | Included (`dataset/final_results.csv`) | 157 |
 
-The flow diagram in the paper (Fig. 2) is `figures/prisma_flow.tex`, built with `pdflatex figures/prisma_flow.tex`.
+The flow diagram in the paper (Fig. 4) is `figures/prisma_flow.tex`, built with `pdflatex figures/prisma_flow.tex`.
 
 The exclusion reason for each of the 87 excluded records is in `dataset/exclusion_reasons.csv` (stage `title/abstract screening` or `full-text eligibility`).
 
