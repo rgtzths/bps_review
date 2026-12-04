@@ -67,21 +67,29 @@ def weighted_kappa(a, b, categories=3):
 
 
 if __name__ == '__main__':
-    parser = argparse.ArgumentParser(description='Linearly weighted Cohen\'s kappa between a blind relabel and the final labels.')
+    parser = argparse.ArgumentParser(description='Linearly weighted Cohen\'s kappa between a blind relabel and the final labels, or between two relabels.')
     parser.add_argument('relabel_xlsx', type=Path)
     parser.add_argument('--input_csv', type=Path, default=Path('dataset/final_results.csv'))
+    parser.add_argument('--against_xlsx', type=Path, help='second relabel workbook to compare with instead of the final labels')
     args = parser.parse_args()
 
     relabel = read_relabel_sheet(args.relabel_xlsx)
-    final = read_final_labels(args.input_csv)
+    if args.against_xlsx:
+        final = read_relabel_sheet(args.against_xlsx)
+        extra = [doi for doi in final if doi not in relabel]
+        if extra:
+            raise SystemExit(f'DOIs only in {args.against_xlsx}: {extra}')
+    else:
+        final = read_final_labels(args.input_csv)
     missing = [doi for doi in relabel if doi not in final]
     if missing:
-        raise SystemExit(f'DOIs not found in the final labels: {missing}')
+        raise SystemExit(f'DOIs not found in the reference labels: {missing}')
+    bps = [bp for bp in BP_LABELS if all(bp in labels for labels in relabel.values()) and all(bp in final[doi] for doi in relabel)]
 
     print(f'Papers relabeled: {len(relabel)}')
     print('BP | pairs | exact agreement | weighted kappa')
     kappas = []
-    for bp in BP_LABELS:
+    for bp in bps:
         pairs = [(final[doi][bp], labels[bp]) for doi, labels in relabel.items()]
         unlabeled = [p for p in pairs if p[1] == '']
         if unlabeled:
@@ -93,4 +101,6 @@ if __name__ == '__main__':
             kappas.append(kappa)
         shown = 'undefined (no variation)' if kappa is None else f'{kappa:.2f}'
         print(f'{bp} | {len(ordinal)} | {agreement:.2f} | {shown}')
+    if not kappas:
+        raise SystemExit('No BP has a defined kappa')
     print(f'Median kappa over {len(kappas)} BPs: {statistics.median(kappas):.2f} (range {min(kappas):.2f} to {max(kappas):.2f})')

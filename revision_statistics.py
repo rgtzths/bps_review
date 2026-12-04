@@ -82,15 +82,18 @@ def print_sensitivity(papers):
 
 
 def print_correlations(papers, threshold=0.4, weak=0.3):
-    complete = [p for p in papers if all(score(p[column(l)]) is not None for l in BP_LABELS)]
     pairs = []
+    sizes = []
     for a, b in itertools.combinations(BP_LABELS, 2):
-        x = [v for v in (score(p[column(a)]) for p in complete) if v is not None]
-        y = [v for v in (score(p[column(b)]) for p in complete) if v is not None]
+        both = [(score(p[column(a)]), score(p[column(b)])) for p in papers]
+        both = [(x, y) for x, y in both if x is not None and y is not None]
+        x = [v for v, _ in both]
+        y = [v for _, v in both]
         if statistics.pstdev(x) == 0 or statistics.pstdev(y) == 0:
             continue
         pairs.append((a, b, statistics.correlation(x, y, method='ranked')))
-    print(f'Spearman correlations over {len(complete)} works without not-applicable labels:')
+        sizes.append(len(both))
+    print(f'Spearman correlations over the works labeled on both BPs of each pair ({min(sizes)} to {max(sizes)} works):')
     print(f'  computable pairs: {len(pairs)}')
     print(f'  pairs with |rho| <= {weak}: {sum(abs(r) <= weak for _, _, r in pairs)}')
     for a, b, r in sorted(pairs, key=lambda t: -abs(t[2])):

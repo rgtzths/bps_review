@@ -109,7 +109,7 @@ def plot_bp_correlation_heatmap(
     Plots the correlation matrix between the best practices (BPs) as a heatmap.
     method: 'pearson', 'spearman', or 'kendall'
     """
-    bp_df = df.drop(columns=['Title', 'Year', 'ISSN', 'Telecom Category', 'Link', 'Score', 'DOI']).replace(encoding_dict).dropna()
+    bp_df = df.drop(columns=['Title', 'Year', 'ISSN', 'Telecom Category', 'Link', 'Score', 'DOI']).replace(encoding_dict)
 
     corr = bp_df.corr(method=method)
 
@@ -147,7 +147,7 @@ def print_bp_correlations(
     method: 'pearson', 'spearman', or 'kendall'
     """
     # Extract only BP columns
-    bp_df = df.drop(columns=['Title', 'Year', 'ISSN', 'Telecom Category', 'Link', 'Score', 'DOI']).replace(encoding_dict).dropna()
+    bp_df = df.drop(columns=['Title', 'Year', 'ISSN', 'Telecom Category', 'Link', 'Score', 'DOI']).replace(encoding_dict)
     corr = bp_df.corr(method=method)
     # Print as markdown table
     header = "| BP | " + " | ".join(bp_labels) + " |"
